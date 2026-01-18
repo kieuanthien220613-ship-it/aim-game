@@ -2,107 +2,125 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <title>Aim Trainer - Reflex & Achievements</title>
+    <title>Aim Pro Max - ESC to Menu</title>
     <style>
         body { margin: 0; overflow: hidden; background: #000; font-family: 'Segoe UI', sans-serif; user-select: none; color: #fff; }
-        #game-area { 
-            width: 100vw; height: 100vh; position: relative; 
-            background: radial-gradient(circle, #1a1a1a 0%, #000 100%);
+        #game-area { width: 100vw; height: 100vh; position: relative; background: radial-gradient(circle, #1a1a1a 0%, #000 100%); cursor: default; }
+        .playing #game-area { cursor: none; }
+
+        #crosshair { 
+            position: absolute; pointer-events: none; z-index: 999; display: none; 
+            transform: translate(-50%, -50%); border-radius: 50%; 
+            background: #fff; box-shadow: 0 0 8px rgba(255,255,255,0.5);
         }
-        #crosshair { position: absolute; pointer-events: none; z-index: 999; display: none; transform: translate(-50%, -50%); }
-        .ch-line { position: absolute; background: #0f0; box-shadow: 0 0 8px #0f0; }
-        
-        /* Menu chính */
-        #overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.95); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 1000; }
-        .menu { background: #000; padding: 40px; border: 2px solid #0f0; border-radius: 10px; text-align: center; min-width: 500px; box-shadow: 0 0 20px rgba(0,255,0,0.2); }
-        h1 { color: #0f0; font-size: 2.2rem; text-transform: uppercase; margin: 0 0 10px 0; letter-spacing: 2px; }
-        
-        button#start-btn { padding: 15px 60px; font-size: 1.5rem; cursor: pointer; background: #0f0; color: #000; border: none; font-weight: bold; margin-top: 25px; border-radius: 5px; transition: 0.2s; }
-        button#start-btn:hover { background: #fff; transform: scale(1.05); }
 
-        .diff-container { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 20px 0; }
-        .d-btn { padding: 15px; background: #111; color: #fff; border: 1px solid #333; cursor: pointer; font-weight: bold; border-radius: 5px; text-align: center; }
-        .d-btn.active { border-color: #0f0; color: #0f0; background: rgba(0,255,0,0.1); }
-        .d-btn span { display: block; font-size: 0.75rem; color: #888; margin-top: 5px; font-weight: normal; }
+        #ui { position: absolute; top: 20px; left: 20px; border-left: 4px solid #0f0; padding-left: 15px; pointer-events: none; z-index: 10; }
+        .stat { font-size: 1.2rem; margin-bottom: 5px; font-weight: bold; }
+        #timer-ui { color: #ff4444; font-size: 1.5rem; display: none; }
+        
+        #achievement-board { position: absolute; top: 20px; right: 20px; background: rgba(0, 0, 0, 0.8); border: 1px solid #333; padding: 15px; border-radius: 8px; min-width: 180px; z-index: 10; }
+        .ach-title { font-size: 0.8rem; color: #666; text-transform: uppercase; margin-bottom: 8px; border-bottom: 1px solid #333; }
+        .ach-item { font-size: 0.85rem; margin-bottom: 5px; color: #444; }
+        .ach-item.unlocked { color: #0f0; }
+        #best-time-attack { color: gold; font-weight: bold; margin-top: 5px; display: block; }
 
-        /* Bia mục tiêu */
+        #overlay, #game-msg-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.9); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 1000; }
+        #game-msg-overlay { display: none; z-index: 1100; background: rgba(0,0,0,0.85); }
+        
+        .menu, .msg-box { background: #000; padding: 30px; border: 2px solid #0f0; border-radius: 10px; text-align: center; width: 450px; box-shadow: 0 0 20px rgba(0,255,0,0.2); }
+        .msg-box { border-color: gold; }
+        .msg-box.fail { border-color: #ff4444; }
+
+        .mode-container { display: flex; gap: 10px; margin: 15px 0; }
+        .mode-btn { flex: 1; padding: 12px; background: #111; border: 1px solid #444; color: #fff; cursor: pointer; font-weight: bold; border-radius: 5px; outline: none; border: 1px solid #444; }
+        .mode-btn.active { border-color: #0f0; color: #0f0; background: rgba(0,255,0,0.1); }
+        
+        button.primary-btn { width: 100%; padding: 15px; font-size: 1.3rem; cursor: pointer; background: #0f0; color: #000; border: none; font-weight: bold; border-radius: 5px; margin-top: 15px; transition: 0.2s; outline: none; }
+        button.primary-btn:hover { background: #fff; }
+
         .target { 
             position: absolute; border-radius: 50%; width: 60px; height: 60px;
             background: repeating-radial-gradient(circle, #ff0000, #ff0000 10px, #ffffff 10px, #ffffff 20px);
             border: 2px solid #000; box-shadow: 0 0 15px rgba(255, 0, 0, 0.6);
+            z-index: 5;
         }
-        .target::after {
-            content: ''; position: absolute; top: 50%; left: 50%;
-            width: 10px; height: 10px; background: #ff0000;
-            border-radius: 50%; transform: translate(-50%, -50%);
-        }
+        .target::after { content: ''; position: absolute; top: 50%; left: 50%; width: 10px; height: 10px; background: #ff0000; border-radius: 50%; transform: translate(-50%, -50%); }
 
-        /* UI Thông số */
-        #ui { position: absolute; top: 20px; left: 20px; border-left: 4px solid #0f0; padding-left: 15px; pointer-events: none; }
-        .stat { font-size: 1.2rem; margin-bottom: 5px; font-weight: bold; }
-        #goal-ui { color: gold; font-size: 1rem; margin-top: 5px; }
-
-        /* Bảng Thành Tựu */
-        #achievement-board {
-            position: absolute; top: 20px; right: 20px;
-            background: rgba(0, 0, 0, 0.8); border: 1px solid #333;
-            padding: 15px; border-radius: 8px; min-width: 180px;
-            pointer-events: none; z-index: 1001;
-        }
-        .ach-title { font-size: 0.9rem; color: #555; text-transform: uppercase; margin-bottom: 10px; border-bottom: 1px solid #333; padding-bottom: 5px; }
-        .ach-item { font-size: 0.85rem; margin-bottom: 8px; color: #444; display: flex; align-items: center; justify-content: space-between; }
-        .ach-item.unlocked { color: #0f0; text-shadow: 0 0 5px rgba(0,255,0,0.5); }
-        .badge { width: 12px; height: 12px; border-radius: 50%; background: #222; margin-right: 8px; display: inline-block; border: 1px solid #444; }
-        .unlocked .badge { background: #0f0; box-shadow: 0 0 8px #0f0; border-color: #fff; }
+        .setting-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; color: #ccc; }
     </style>
 </head>
 <body>
 
 <div id="game-area">
     <div id="ui">
-        <div class="stat">CHẾ ĐỘ: <span id="rank-name" style="color:#0f0">-</span></div>
-        <div class="stat">VÒNG: <span id="lv-txt" style="color:#0f0">1</span> / 10</div>
+        <div id="standard-info">
+            <div class="stat">VÒNG: <span id="lv-txt" style="color:#0f0">1</span> / 10</div>
+            <div class="stat">MỤC TIÊU: <span id="goal-ui" style="color:gold">0%</span></div>
+        </div>
         <div class="stat">ĐIỂM: <span id="sc-txt" style="color:#0f0">0</span></div>
-        <div id="goal-ui">MỤC TIÊU: 0% TRÚNG</div>
+        <div id="timer-ui" class="stat">THỜI GIAN: 60s</div>
     </div>
 
     <div id="achievement-board">
-        <div class="ach-title">Thành Tựu</div>
-        <div class="ach-item" id="ach-easy"><span class="badge"></span> DỄ</div>
-        <div class="ach-item" id="ach-medium"><span class="badge"></span> TRUNG BÌNH</div>
-        <div class="ach-item" id="ach-hard"><span class="badge"></span> KHÓ</div>
-        <div class="ach-item" id="ach-god"><span class="badge"></span> THÁNH</div>
+        <div class="ach-title">THÀNH TỰU</div>
+        <div id="ach-easy" class="ach-item">• DỄ</div>
+        <div id="ach-medium" class="ach-item">• TRUNG BÌNH</div>
+        <div id="ach-hard" class="ach-item">• KHÓ</div>
+        <div id="ach-god" class="ach-item">• THÁNH</div>
+        <div class="ach-title" style="margin-top:10px">KỶ LỤC TIME ATTACK</div>
+        <div id="best-time-attack">0 BIA</div>
     </div>
 
-    <div id="crosshair">
-        <div class="ch-line" style="left:50%; top:0; width:2px; height:100%; transform:translateX(-50%)"></div>
-        <div class="ch-line" style="top:50%; left:0; width:100%; height:2px; transform:translateY(-50%)"></div>
+    <div id="crosshair"></div>
+
+    <div id="game-msg-overlay">
+        <div class="msg-box" id="msg-box">
+            <h2 id="msg-title" style="margin-top:0;">KẾT QUẢ</h2>
+            <p id="msg-body" style="font-size: 1.1rem; color: #eee;"></p>
+            <p style="color: #666; font-size: 0.8rem;">(Bấm SPACE hoặc ESC để quay lại)</p>
+            <button class="primary-btn" onclick="closeMsg()">QUAY LẠI MENU</button>
+        </div>
     </div>
 
     <div id="overlay">
         <div class="menu">
-            <h1>AIM REFLEX PRO</h1>
-            <p style="color: #666;">Bia 60px | Sọc Đỏ Trắng | Max Speed 0.2s</p>
-            <div class="diff-container">
-                <button class="d-btn active" id="b-easy" onclick="setDiff('easy')">DỄ <span>Vòng 10: 1.0s</span></button>
-                <button class="d-btn" id="b-medium" onclick="setDiff('medium')">TRUNG BÌNH <span>Vòng 10: 0.6s</span></button>
-                <button class="d-btn" id="b-hard" onclick="setDiff('hard')">KHÓ <span>Vòng 10: 0.4s</span></button>
-                <button class="d-btn" id="b-god" onclick="setDiff('god')">THÁNH <span>Vòng 10: 0.2s</span></button>
+            <h1 style="color:#0f0; margin:0">AIM PRO MAX</h1>
+            <div class="mode-container">
+                <button class="mode-btn active" onclick="selectGameMode('level')">THEO VÒNG</button>
+                <button class="mode-btn" onclick="selectGameMode('time')">TIME ATTACK</button>
             </div>
-            <div style="color: #888; margin-bottom: 10px;">ĐỘ NHẠY: <input type="range" id="sens" min="0.5" max="5" step="0.1" value="1.5"> <span id="sv" style="color:#0f0">1.5</span></div>
-            <button id="start-btn" onclick="startGame()">BẮT ĐẦU</button>
+            <div id="diff-section">
+                <div class="mode-container">
+                    <button class="mode-btn active" id="b-easy" onclick="setDiff('easy')">DỄ</button>
+                    <button class="mode-btn" id="b-medium" onclick="setDiff('medium')">TRUNG</button>
+                    <button class="mode-btn" id="b-hard" onclick="setDiff('hard')">KHÓ</button>
+                    <button class="mode-btn" id="b-god" onclick="setDiff('god')">THÁNH</button>
+                </div>
+            </div>
+            <hr style="border: 0.5px solid #222; margin: 15px 0;">
+            <div class="setting-row">
+                <span>MÀU TÂM:</span>
+                <input type="color" id="ch-color" value="#ffffff" oninput="updateCHStyle()">
+            </div>
+            <div class="setting-row">
+                <span>CỠ TÂM:</span>
+                <input type="range" id="ch-size" min="4" max="15" step="1" value="8" oninput="updateCHStyle()">
+            </div>
+            <div class="setting-row">
+                <span>ĐỘ NHẠY:</span>
+                <input type="range" id="sens" min="0.5" max="5" step="0.1" value="1.5" oninput="updateSens()">
+                <span id="sv" style="color:#0f0; width: 30px;">1.5</span>
+            </div>
+            <button class="primary-btn" onclick="startGame()">VÀO GAME</button>
         </div>
     </div>
 </div>
 
 <script>
-    let score = 0, level = 1, spawned = 0, active = false, difficulty = 'easy';
-    let cX = window.innerWidth/2, cY = window.innerHeight/2;
-    let sens = 1.5;
-
+    let score = 0, level = 1, spawned = 0, active = false, difficulty = 'easy', gameMode = 'level', isShowingMsg = false;
+    let cX = window.innerWidth/2, cY = window.innerHeight/2, sens = 1.5, timeLeft = 60, gameInterval = null;
     const T_SIZE = 60;
     
-    // Tốc độ chuẩn xác theo yêu cầu (Vòng 10: Dễ 1s, Trung 0.6s, Khó 0.4s, Thánh 0.2s)
     const config = {
         easy:   { pass: 50,  limit: 1000, start: 1500, label: "DỄ" },
         medium: { pass: 70,  limit: 600,  start: 1200, label: "TRUNG BÌNH" },
@@ -110,80 +128,186 @@
         god:    { pass: 100, limit: 200,  start: 800,  label: "THÁNH" }
     };
 
-    // Load thành tựu từ bộ nhớ
-    const achievements = JSON.parse(localStorage.getItem('aimAchievements')) || { easy:false, medium:false, hard:false, god:false };
+    let achievements = JSON.parse(localStorage.getItem('aimAchievements')) || { easy:false, medium:false, hard:false, god:false, bestTime: 0 };
     function updateAchUI() {
-        for(let key in achievements) {
-            if(achievements[key]) {
-                document.getElementById('ach-'+key).classList.add('unlocked');
-                document.getElementById('ach-'+key).innerHTML = `<span class="badge"></span> ${key.toUpperCase()} - X`;
-            }
-        }
+        for(let k in achievements) { if(k !== 'bestTime' && achievements[k]) document.getElementById('ach-'+k).classList.add('unlocked'); }
+        document.getElementById('best-time-attack').innerText = (achievements.bestTime || 0) + " BIA";
     }
     updateAchUI();
 
-    document.getElementById('sens').oninput = (e) => {
-        sens = parseFloat(e.target.value);
+    function updateCHStyle() {
+        const dot = document.getElementById('crosshair');
+        const color = document.getElementById('ch-color').value;
+        const size = document.getElementById('ch-size').value;
+        dot.style.background = color; dot.style.width = size + 'px'; dot.style.height = size + 'px';
+        dot.style.boxShadow = `0 0 8px ${color}`;
+    }
+    updateCHStyle();
+
+    function updateSens() {
+        sens = parseFloat(document.getElementById('sens').value);
         document.getElementById('sv').innerText = sens.toFixed(1);
-    };
+    }
+
+    function selectGameMode(m) {
+        gameMode = m;
+        document.querySelectorAll('.mode-btn').forEach((b, i) => { if(i < 2) b.classList.toggle('active', (i===0 && m==='level') || (i===1 && m==='time')); });
+        document.getElementById('diff-section').style.display = m === 'level' ? 'block' : 'none';
+    }
 
     function setDiff(d) {
         difficulty = d;
-        document.querySelectorAll('.d-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('#diff-section .mode-btn').forEach(b => b.classList.remove('active'));
         document.getElementById('b-' + d).classList.add('active');
     }
 
-    function startGame() { document.getElementById('game-area').requestPointerLock(); }
+    // Xử lý phím ESC và SPACE
+    window.addEventListener('keydown', (e) => {
+        if (e.code === "Space") {
+            e.preventDefault();
+            if (isShowingMsg) closeMsg();
+        }
+        if (e.code === "Escape") {
+            if (isShowingMsg) {
+                closeMsg();
+            } else if (active) {
+                active = false;
+                document.exitPointerLock();
+                // Quay về menu ngay lập tức
+                document.getElementById('overlay').style.display = 'flex';
+            }
+        }
+    });
+
+    function showInGameMsg(title, body, isFail = false) {
+        active = false;
+        isShowingMsg = true;
+        const overlay = document.getElementById('game-msg-overlay');
+        const box = document.getElementById('msg-box');
+        document.getElementById('msg-title').innerText = title;
+        document.getElementById('msg-body').innerText = body;
+        box.className = isFail ? "msg-box fail" : "msg-box";
+        document.getElementById('msg-title').style.color = isFail ? "#ff4444" : "gold";
+        overlay.style.display = 'flex';
+        if (document.pointerLockElement) document.exitPointerLock();
+    }
+
+    function closeMsg() {
+        isShowingMsg = false;
+        document.getElementById('game-msg-overlay').style.display = 'none';
+        document.getElementById('overlay').style.display = 'flex';
+        clearInterval(gameInterval);
+        document.querySelectorAll('.target').forEach(t => t.remove());
+    }
+
+    function startGame() {
+        const area = document.getElementById('game-area');
+        area.requestPointerLock();
+    }
 
     document.addEventListener('pointerlockchange', () => {
         if (document.pointerLockElement) {
+            document.body.classList.add('playing');
             document.getElementById('overlay').style.display = 'none';
             document.getElementById('crosshair').style.display = 'block';
-            level = 1; initLevel();
+            active = true; score = 0; level = 1;
+            cX = window.innerWidth / 2; cY = window.innerHeight / 2;
+            if(gameMode === 'level') {
+                document.getElementById('standard-info').style.display = 'block';
+                document.getElementById('timer-ui').style.display = 'none';
+                initLevel();
+            } else {
+                document.getElementById('standard-info').style.display = 'none';
+                document.getElementById('timer-ui').style.display = 'block';
+                startTimeAttack();
+            }
         } else {
+            document.body.classList.remove('playing');
             active = false;
-            document.getElementById('overlay').style.display = 'flex';
             document.getElementById('crosshair').style.display = 'none';
             document.querySelectorAll('.target').forEach(t => t.remove());
+            clearInterval(gameInterval);
+            if (!isShowingMsg) document.getElementById('overlay').style.display = 'flex';
         }
     });
 
     document.addEventListener('mousemove', (e) => {
         if (!document.pointerLockElement) return;
-        cX = Math.max(0, Math.min(window.innerWidth, cX + e.movementX * sens));
-        cY = Math.max(0, Math.min(window.innerHeight, cY + e.movementY * sens));
-        const ch = document.getElementById('crosshair');
-        ch.style.left = cX + 'px'; ch.style.top = cY + 'px';
-        ch.style.width = '24px'; ch.style.height = '24px';
+        cX += e.movementX * sens; cY += e.movementY * sens;
+        cX = Math.max(0, Math.min(window.innerWidth, cX));
+        cY = Math.max(0, Math.min(window.innerHeight, cY));
+        const dot = document.getElementById('crosshair');
+        dot.style.left = cX + 'px'; dot.style.top = cY + 'px';
     });
 
-    function initLevel() {
-        score = 0; spawned = 0; active = true;
-        document.getElementById('lv-txt').innerText = level;
-        document.getElementById('sc-txt').innerText = "0";
-        document.getElementById('rank-name').innerText = config[difficulty].label;
-        document.getElementById('goal-ui').innerText = `YÊU CẦU: ${config[difficulty].pass}% TRÚNG`;
-        
-        let sS = config[difficulty].start;
-        let sL = config[difficulty].limit;
-        let currentSpeed = sS - ((sS - sL) / 9) * (level - 1);
-
-        const loop = setInterval(() => {
-            if (spawned >= 10 || !active) {
-                clearInterval(loop);
-                setTimeout(checkLevel, 1000);
-            } else { spawnTarget(currentSpeed); }
-        }, currentSpeed);
-    }
-
     function spawnTarget(speed) {
+        if(!active) return;
         const t = document.createElement('div');
         t.className = 'target';
         t.style.left = Math.random() * (window.innerWidth - T_SIZE) + 'px';
         t.style.top = Math.random() * (window.innerHeight - T_SIZE) + 'px';
         document.getElementById('game-area').appendChild(t);
         spawned++;
-        setTimeout(() => { if(t.parentNode) t.remove(); }, speed * 0.95);
+        if(gameMode === 'level') {
+            setTimeout(() => { if(t.parentNode) t.remove(); }, speed * 0.95);
+        }
+    }
+
+    function initLevel() {
+        if(!active) return;
+        spawned = 0; score = 0;
+        document.getElementById('lv-txt').innerText = level;
+        document.getElementById('sc-txt').innerText = "0";
+        document.getElementById('goal-ui').innerText = config[difficulty].pass + "%";
+        let sS = config[difficulty].start, sL = config[difficulty].limit;
+        let currentSpeed = sS - ((sS - sL) / 9) * (level - 1);
+        
+        clearInterval(gameInterval);
+        gameInterval = setInterval(() => {
+            if (spawned >= 10 || !active) { 
+                clearInterval(gameInterval); 
+                if(active) setTimeout(checkLevel, 1000); 
+            }
+            else { spawnTarget(currentSpeed); }
+        }, currentSpeed);
+    }
+
+    function checkLevel() {
+        if(!active) return;
+        let requiredHits = (config[difficulty].pass / 10);
+        let actualHits = score / 20;
+        if (actualHits >= requiredHits) {
+            if (level === 10) { 
+                achievements[difficulty] = true; 
+                localStorage.setItem('aimAchievements', JSON.stringify(achievements));
+                updateAchUI();
+                showInGameMsg("CHIẾN THẮNG!", `Phá đảo ${config[difficulty].label}!`);
+            } else { level++; initLevel(); }
+        } else { 
+            showInGameMsg("THẤT BẠI!", `Trúng ${actualHits}/10. Cần ${requiredHits}.`, true);
+        }
+    }
+
+    function startTimeAttack() {
+        timeLeft = 60; score = 0;
+        document.getElementById('sc-txt').innerText = "0";
+        spawnTarget(); 
+        clearInterval(gameInterval);
+        gameInterval = setInterval(() => {
+            if(!active) { clearInterval(gameInterval); return; }
+            timeLeft--;
+            document.getElementById('timer-ui').innerText = "THỜI GIAN: " + timeLeft + "s";
+            if(timeLeft <= 0) {
+                clearInterval(gameInterval);
+                let biaCount = score / 20;
+                if(biaCount > (achievements.bestTime || 0)) {
+                    achievements.bestTime = biaCount;
+                    localStorage.setItem('aimAchievements', JSON.stringify(achievements));
+                    updateAchUI();
+                }
+                showInGameMsg("KẾT THÚC!", `Bắn được ${biaCount} bia.`);
+            }
+        }, 1000);
     }
 
     window.addEventListener('mousedown', () => {
@@ -193,36 +317,22 @@
             let r = t.getBoundingClientRect();
             if(cX >= r.left && cX <= r.right && cY >= r.top && cY <= r.bottom) {
                 score += 20; hit = true; t.remove();
-                snd(800 + (level * 20), 'triangle');
+                snd(800, 0.1); 
+                if(gameMode === 'time') spawnTarget();
             }
         });
-        if(!hit) { score -= 5; snd(120, 'square'); }
-        document.getElementById('sc-txt').innerText = score;
+        if(!hit && gameMode === 'level') {
+            score -= 5;
+            snd(150, 0.2); 
+        }
+        document.getElementById('sc-txt').innerText = Math.max(0, score);
     });
 
-    function checkLevel() {
-        if(!active) return;
-        let req = (config[difficulty].pass / 10) * 20;
-        if (score >= req) {
-            if (level === 10) { 
-                alert("CHIẾN THẮNG TUYỆT ĐỐI CHẾ ĐỘ " + config[difficulty].label + "!");
-                achievements[difficulty] = true;
-                localStorage.setItem('aimAchievements', JSON.stringify(achievements));
-                updateAchUI();
-                document.exitPointerLock(); 
-            } else { level++; initLevel(); }
-        } else {
-            alert(`THẤT BẠI! Cần trúng ${config[difficulty].pass/10} bia.`);
-            document.exitPointerLock();
-        }
-    }
-
-    function snd(f, type) {
+    function snd(f, vol) {
         try {
-            let ctx = new (AudioContext || window.webkitAudioContext)();
+            let ctx = new (window.AudioContext || window.webkitAudioContext)();
             let o = ctx.createOscillator(); let g = ctx.createGain();
-            o.type = type; o.frequency.value = f;
-            g.gain.setValueAtTime(0.15, ctx.currentTime);
+            o.frequency.value = f; g.gain.setValueAtTime(vol, ctx.currentTime);
             g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
             o.connect(g); g.connect(ctx.destination);
             o.start(); o.stop(ctx.currentTime + 0.1);
@@ -230,5 +340,4 @@
     }
 </script>
 </body>
-
 </html>
